@@ -9,6 +9,9 @@ require (
 	github.com/fatih/color v1.18.0
 	github.com/google/go-github/v65 v65.0.0
 	github.com/integrii/flaggy v1.5.2
+	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
+	github.com/lxn/walk v0.0.0-20210112085537-c389da54e794
+	github.com/lxn/win v0.0.0-20210218163916-a377121e959e
 	github.com/mzky/converter v0.0.0-20240218092920-bfbd07560669
 	github.com/mzky/utils v1.6.2
 	github.com/ncruces/zenity v0.10.14
@@ -23,11 +26,8 @@ require (
 	github.com/fsnotify/fsnotify v1.8.0 // indirect
 	github.com/google/go-querystring v1.1.0 // indirect
 	github.com/hashicorp/hcl v1.0.0 // indirect
-	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808 // indirect
 	github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
 	github.com/josephspurrier/goversioninfo v1.4.1 // indirect
-	github.com/lxn/walk v0.0.0-20210112085537-c389da54e794 // indirect
-	github.com/lxn/win v0.0.0-20210218163916-a377121e959e // indirect
 	github.com/magiconair/properties v1.8.7 // indirect
 	github.com/mattn/go-colorable v0.1.13 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect

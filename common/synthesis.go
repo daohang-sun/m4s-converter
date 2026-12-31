@@ -3,9 +3,7 @@ package common
 import (
 	"fmt"
 	"m4s-converter/conver"
-	"m4s-converter/internal"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -259,19 +257,6 @@ func (c *Config) Synthesis() {
 	logrus.Print("===========================================")
 	logrus.Print("已完成合成任务，耗时: ", end-begin, "秒")
 	c.wait()
-}
-
-func (c *Config) findMp4Info(fp, sub string) bool {
-	if !utils.IsExist(c.GPACPath) {
-		return false
-	}
-	cmd := exec.Command(c.GPACPath, "-info", fp)
-	internal.HideChildConsole(cmd)
-	ret, err := cmd.CombinedOutput()
-	if err != nil {
-		return false
-	}
-	return strings.Contains(string(ret), sub)
 }
 
 func null2Str(s string, value string) string {
