@@ -334,3 +334,25 @@ func TestCompositionCancellationRemovesPartialOutput(t *testing.T) {
 		t.Fatalf("取消后不应留下不完整输出: %v", err)
 	}
 }
+
+func TestCompositionTimeoutAbortsBlockedMP4Box(t *testing.T) {
+	useFakeMP4Box(t)
+	t.Setenv("MP4BOX_HELPER_BLOCK", "1")
+	c := Config{GPACPath: "fake-mp4box", PartId: "cid-1", Timeout: 1}
+	output := filepath.Join(t.TempDir(), "timeout.mp4")
+	err := c.Composition("video", "audio", output)
+	if err == nil || !strings.Contains(err.Error(), "超时") {
+		t.Fatalf("MP4Box 超时后应返回超时错误，实际: %v", err)
+	}
+	if _, err := os.Stat(output); !os.IsNotExist(err) {
+		t.Fatalf("超时后不应留下不完整输出: %v", err)
+	}
+}
+
+func TestFilterMP4BoxOutputDropsSavingProgress(t *testing.T) {
+	raw := "Saving test.mp4: 0/100\rSaving test.mp4: 50/100\rIsoMedia import movie\r\nSomething Saving else"
+	got := filterMP4BoxOutput(raw)
+	if got != "IsoMedia import movie" {
+		t.Fatalf("过滤结果=%q", got)
+	}
+}

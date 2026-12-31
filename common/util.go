@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"m4s-converter/conver"
@@ -14,6 +15,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	utils "github.com/mzky/utils/common"
 	"github.com/ncruces/zenity"
@@ -29,6 +31,8 @@ type Config struct {
 	OutputDir  string
 	GPACPath   string
 	Summarize  bool
+	Fontsize   int  // 弹幕字体大小，<=0 时使用默认值 50
+	Timeout    int  // 单个视频合成超时秒数，<=0 时使用默认值 120
 	GroupByUP  bool // 按 UP 主归类：输出目录为 output/UP主/合集/分P.mp4
 	NoWait     bool
 	Observer   func(ConversionEvent)
@@ -94,8 +98,25 @@ func (c *Config) context() context.Context {
 
 var execCommandContext = exec.CommandContext
 
+const (
+	defaultFontsize = 50
+	defaultTimeout  = 120 * time.Second
+)
+
+// filterMP4BoxOutput 过滤 MP4Box 的 Saving 进度行，仅保留有意义的输出。
+func filterMP4BoxOutput(output string) string {
+	lines := strings.FieldsFunc(output, func(r rune) bool { return r == '\n' || r == '\r' })
+	kept := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if strings.Contains(line, "Saving") || strings.TrimSpace(line) == "" {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
+}
+
 func (c *Config) Composition(videoFile, audioFile, outputFile string) error {
-	var cmd *exec.Cmd
 	// 构建MP4Box命令行参数
 	var args []string
 	// 添加覆盖参数
@@ -115,26 +136,44 @@ func (c *Config) Composition(videoFile, audioFile, outputFile string) error {
 		"-add", videoFile+"#video",
 		"-add", audioFile+"#audio",
 		"-new", outputFile)
-	cmd = execCommandContext(c.context(), c.GPACPath, args...)
-	internal.HideChildConsole(cmd)
-
-	var stdout bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stdout
 
 	if c.AssPath != "" {
 		assFile := strings.ReplaceAll(outputFile, conver.Mp4Suffix, conver.AssSuffix)
 		_ = c.copyFile(c.AssPath, assFile)
 	}
 
+	// 设置单次合成超时，避免 MP4Box 异常时任务无限阻塞。
+	timeout := time.Duration(c.Timeout) * time.Second
+	if timeout <= 0 {
+		timeout = defaultTimeout
+	}
+	ctx, cancel := context.WithTimeout(c.context(), timeout)
+	defer cancel()
+
+	cmd := execCommandContext(ctx, c.GPACPath, args...)
+	internal.HideChildConsole(cmd)
+
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stdout
+
 	// 等待命令执行完成
 	if err := cmd.Run(); err != nil {
-		if c.context().Err() != nil {
-			// CommandContext终止进程后可能留下不完整的输出，不能让它影响断点续转。
+		if ctx.Err() != nil {
+			// 取消或超时后可能留下不完整的输出，不能让它影响断点续转。
 			_ = os.Remove(outputFile)
 		}
-		logrus.Errorf("合成视频文件失败:%s\n%s", outputFile, stdout.String())
-		return err
+		switch {
+		case errors.Is(ctx.Err(), context.DeadlineExceeded):
+			logrus.Errorf("合成超时(%s): %s", timeout, outputFile)
+			return fmt.Errorf("MP4Box 合成超时（%s）", timeout)
+		case errors.Is(ctx.Err(), context.Canceled):
+			logrus.Warnf("合成已取消: %s", outputFile)
+			return ctx.Err()
+		default:
+			logrus.Errorf("合成视频文件失败:%s\n%s", outputFile, filterMP4BoxOutput(stdout.String()))
+			return err
+		}
 	}
 
 	logrus.Info("已合成视频文件:", outputFile)
@@ -244,8 +283,10 @@ func (c *Config) copyFile(src, dst string) error {
 		return err
 	}
 
-	// 检查前 9 个字节是否为 '0'
-	if string(data) != "000000000" {
+	// 检查前 9 个字节是否为 '0'：是则说明带旧式填充，直接跳过
+	if string(data) == m4sPadding {
+		logrus.Infof("检测到前缀填充，移除填充字节: %s", filepath.Base(src))
+	} else {
 		// 如果前 9 个字节不为 '0'，写入这些字节
 		if _, err := dstFile.Write(data); err != nil {
 			logrus.Errorf("写入文件头失败: %v", err)

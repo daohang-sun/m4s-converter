@@ -73,6 +73,8 @@ func TestOptionsConfigMapsOriginalFlags(t *testing.T) {
 		AssEnabled: false,
 		Overlay:    true,
 		Summarize:  true,
+		Fontsize:   64,
+		Timeout:    180,
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -83,6 +85,9 @@ func TestOptionsConfigMapsOriginalFlags(t *testing.T) {
 	}
 	if !cfg.AssOFF || !cfg.Overlay || !cfg.Summarize || !cfg.NoWait {
 		t.Fatalf("参数映射错误: %+v", cfg)
+	}
+	if cfg.Fontsize != 64 || cfg.Timeout != 180 {
+		t.Fatalf("字体大小/超时映射错误: %+v", cfg)
 	}
 	cfg.Observer(common.ConversionEvent{Part: "测试"})
 	if got.Part != "测试" {

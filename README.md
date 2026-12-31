@@ -6,7 +6,8 @@
 
 - 上游项目：<https://github.com/mzky/m4s-converter>
 - 本 fork：<https://github.com/daohang-sun/m4s-converter>
-- 主要改动：重构 GUI 界面与交互流程，完善输出预览、任务状态、日志工具和窗口图标。
+- 当前版本：基于上游 `v1.5.8` 同步更新，并保留本 fork 的界面与交互改动。
+- 主要改动：重构 GUI 界面与交互流程，完善输出预览、任务状态、日志工具和窗口图标；同步上游的合成超时、弹幕字体大小、MP4Box 输出过滤等能力。
 - 许可：继续沿用上游 MIT License；本 fork 的修改归属见 [LICENSE](LICENSE)。
 
 ## 为什么开发此程序？
@@ -52,7 +53,7 @@ go build -tags windows -ldflags "-w -s" -o m4s-converter-amd64.exe
 
 ## 自动发布
 
-推送形如 `v1.0.0`、`v1.5.7-fork.1` 的 `v*` 标签时，GitHub Actions 会自动完成测试、构建 Windows GUI/CLI，并将产物上传到 Release。
+推送形如 `v1.0.0`、`v1.5.8-fork.1` 的 `v*` 标签时，GitHub Actions 会自动完成测试、构建 Windows GUI/CLI，并将产物上传到 Release。
 也可以在仓库 Actions 页面手动触发 `Release` 工作流。
 
 ## 使用说明
@@ -73,11 +74,15 @@ go build -tags windows -ldflags "-w -s" -o m4s-converter-amd64.exe
     -h --help         查看帮助信息
     -v --version      查看版本信息
     -a --assoff       关闭自动生成弹幕功能，默认不关闭
-    -o --overlay      合成文件时是否覆盖同名视频，默认不覆盖并重命名新文件
+    -o --overlay      合成文件时覆盖同名视频，默认不覆盖并重命名新文件
     -u --summarize    将未合并的MP3和视频文件放入汇总目录，默认不汇总
     -c --cachepath    自定义视频缓存路径，默认使用bilibili的默认缓存路径
     -g --gpacpath     自定义GPAC的mp4box文件路径,值为select时弹出选择对话框
+    -f --fontsize     弹幕字体大小 (default: 50)
+    -t --timeout      合成超时秒数 (default: 120)
 ```
+
+GUI 的“高级设置”中同样可以调整弹幕字体大小与合成超时时间，并支持指定自定义 MP4Box 路径。
 
 ### 验证合成
 

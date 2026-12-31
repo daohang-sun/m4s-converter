@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"m4s-converter/common"
+	"m4s-converter/conver"
 	"m4s-converter/internal"
 	"os"
 	"path/filepath"
@@ -144,6 +145,8 @@ func (a *webApp) initialState() (initialState, error) {
 		OutputDir:  outputPath,
 		GPACPath:   internal.GetMP4Box(),
 		AssEnabled: true,
+		Fontsize:   50,
+		Timeout:    120,
 		OpenOnDone: true,
 	}}, nil
 }
@@ -215,28 +218,41 @@ func normalizeOptions(options Options) (Options, error) {
 	if info, err = os.Stat(options.GPACPath); err != nil || info.IsDir() {
 		return options, fmt.Errorf("找不到 MP4Box，请在高级设置中重新选择")
 	}
+	if options.Fontsize <= 0 {
+		options.Fontsize = 50
+	}
+	if options.Timeout <= 0 {
+		options.Timeout = 120
+	}
+	if options.Fontsize < 8 || options.Fontsize > 200 {
+		return options, fmt.Errorf("弹幕字体大小需在 8 到 200 之间")
+	}
+	if options.Timeout < 5 || options.Timeout > 3600 {
+		return options, fmt.Errorf("合成超时需在 5 到 3600 秒之间")
+	}
 	return options, nil
 }
 
 func (a *webApp) startConversion(options Options) (operationResult, error) {
-	a.mu.Lock()
-	if a.running {
-		a.mu.Unlock()
-		return operationResult{}, fmt.Errorf("转换任务正在运行")
-	}
-	a.mu.Unlock()
-
 	normalized, err := normalizeOptions(options)
 	if err != nil {
 		return operationResult{}, err
 	}
 
 	a.mu.Lock()
+	if a.running {
+		a.mu.Unlock()
+		return operationResult{}, fmt.Errorf("转换任务正在运行")
+	}
 	a.running = true
 	a.cancelling = false
 	a.outputDir = normalized.OutputDir
 	a.openOnDone = normalized.OpenOnDone
 	a.mu.Unlock()
+
+	// 弹幕字体大小由 conver 包全局读取，在任务启动前应用本次设置。
+	conver.DefaultSetting.Fontsize = normalized.Fontsize
+
 	a.store.Reset()
 	a.pushTasks()
 

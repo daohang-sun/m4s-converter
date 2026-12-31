@@ -39,6 +39,7 @@ func (c *Config) Synthesis() {
 			dirs = append(dirs, c.CachePath)
 		}
 	}
+	logrus.Infof("扫描到 %d 个子目录", len(dirs))
 
 	// 合成音视频文件；GUI可指定输出目录，CLI保持原默认行为。
 	if c.OutputDir == "" {
@@ -46,15 +47,16 @@ func (c *Config) Synthesis() {
 	}
 	var outputFiles []string
 	var skipFilePaths []string
-	for _, v := range dirs {
+	for idx, v := range dirs {
 		// 检查是否应该退出
 		if c.ShouldExit() {
 			logrus.Info("正在退出程序...")
 			break
 		}
+		logrus.Infof("[%d/%d] 处理目录: %s", idx+1, len(dirs), v)
 		video, audio, e := c.GetAudioAndVideo(v)
 		if e != nil {
-			logrus.Error("找不到已修复的音频和视频文件:", e)
+			logrus.Warn("跳过非视频缓存目录:", v, e)
 			continue
 		}
 		info := findVideoInfoFile(v)
@@ -142,6 +144,7 @@ func (c *Config) Synthesis() {
 		}
 
 		// 执行合成
+		logrus.Infof("开始合成: %s (video=%s, audio=%s)", mp4Name, filepath.Base(video), filepath.Base(audio))
 		event.Status = StatusRunning
 		event.Progress = 50
 		c.emit(event)

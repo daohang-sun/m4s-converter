@@ -17,6 +17,8 @@ type Options struct {
 	AssEnabled bool   `json:"assEnabled"` // 对应 !AssOFF，-a / --assoff
 	Overlay    bool   `json:"overlay"`    // -o / --overlay
 	Summarize  bool   `json:"summarize"`  // -u / --summarize
+	Fontsize   int    `json:"fontsize"`   // -f / --fontsize
+	Timeout    int    `json:"timeout"`    // -t / --timeout
 	GroupByUP  bool   `json:"groupByUP"`  // 图形界面新增：按 UP 主归类输出目录
 	OpenOnDone bool   `json:"openOnDone"` // 图形界面行为，不传给核心逻辑
 }
@@ -30,6 +32,8 @@ func (o Options) Config(ctx context.Context, observer func(common.ConversionEven
 		AssOFF:    !o.AssEnabled,
 		Overlay:   o.Overlay,
 		Summarize: o.Summarize,
+		Fontsize:  o.Fontsize,
+		Timeout:   o.Timeout,
 		GroupByUP: o.GroupByUP,
 		NoWait:    true,
 		Observer:  observer,
